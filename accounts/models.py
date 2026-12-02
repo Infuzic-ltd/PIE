@@ -600,6 +600,11 @@ class Lead(models.Model):
 
     def save(self, *args, **kwargs):
         self.lead_score = self.calculate_lead_score()
+        # A lead with an agent can't sit in "Lead Received": every path (API, website, form, admin) promotes it.
+        if self.assigned_to_id and self.status == self.STATUS_RECEIVED:
+            self.status = self.STATUS_ASSIGNED
+            if kwargs.get('update_fields') is not None:
+                kwargs['update_fields'] = {*kwargs['update_fields'], 'status'}
         super().save(*args, **kwargs)
 
     def budget_display(self):

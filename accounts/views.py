@@ -13,7 +13,7 @@ from django.http import JsonResponse, HttpResponse, HttpResponseForbidden
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.db import transaction
-from django.db.models import Q, Sum, Count, Avg
+from django.db.models import Q, Sum, Count, Avg, Max, F
 from django.core.paginator import Paginator
 from django.conf import settings
 from django.urls import reverse
@@ -1883,11 +1883,14 @@ def block_required_document_delete(request, pk):
 # ── Lead Management ────────────────────────────────────────────────────────────
 
 def _auto_assign_agent():
-    """Equal-distribution assignment: the active agent with the fewest currently-assigned leads."""
+    """Round-robin among active members (any role) with "can receive leads" ticked: the one handed a lead
+    longest ago goes next. A newcomer gets one lead and then joins the rotation, rather than receiving a
+    run of leads to catch up on lifetime totals. Unapproved affiliates are skipped: they can't open leads."""
     return (
-        User.objects.filter(role=User.ROLE_AGENT, is_active=True, can_receive_leads=True)
-        .annotate(lead_count=Count('assigned_leads'))
-        .order_by('lead_count', 'id')
+        User.objects.filter(is_active=True, can_receive_leads=True)
+        .exclude(Q(role=User.ROLE_AFFILIATE) & ~Q(affiliate_status=User.AFFILIATE_STATUS_APPROVED))
+        .annotate(last_lead_at=Max('assigned_leads__created_at'))
+        .order_by(F('last_lead_at').asc(nulls_first=True), 'id')
         .first()
     )
 

@@ -1,3 +1,5 @@
+import re
+
 from django import forms
 from django.contrib.auth import authenticate
 from django.db.models import Q
@@ -138,7 +140,33 @@ class ChangePasswordForm(forms.Form):
         self.user.save(update_fields=['password'])
 
 
-class TeamMemberCreateForm(forms.ModelForm):
+PK_MOBILE_RE = re.compile(r'^(?:\+92|0092|92|0)?(3\d{9})$')
+
+
+class TeamPhoneMixin:
+    """Team phones must be a full Pakistani mobile number: leads are routed by matching it (agent_phone)."""
+
+    def clean_phone(self):
+        raw = (self.cleaned_data.get('phone') or '').strip()
+        if not raw:
+            return ''
+        match = PK_MOBILE_RE.match(re.sub(r'[\s\-().]', '', raw))
+        if not match:
+            raise forms.ValidationError(
+                'Enter a valid Pakistani mobile number, e.g. 0300 1234567 or +92 300 1234567 (11 digits starting 03).'
+            )
+        number = match.group(1)
+        clash = next(
+            (u for u in User.objects.exclude(pk=self.instance.pk).exclude(phone='')
+             if re.sub(r'\D', '', u.phone)[-10:] == number),
+            None,
+        )
+        if clash:
+            raise forms.ValidationError(f'This number is already used by {clash.get_full_name() or clash.email}.')
+        return f'+92{number}'
+
+
+class TeamMemberCreateForm(TeamPhoneMixin, forms.ModelForm):
     password = forms.CharField(widget=forms.PasswordInput, min_length=8, label='Password')
     assigned_role = forms.ModelChoiceField(
         queryset=Role.objects.filter(system_role__isnull=True), required=False,
@@ -164,7 +192,7 @@ class TeamMemberCreateForm(forms.ModelForm):
         return user
 
 
-class TeamMemberUpdateForm(forms.ModelForm):
+class TeamMemberUpdateForm(TeamPhoneMixin, forms.ModelForm):
     new_password = forms.CharField(
         widget=forms.PasswordInput, min_length=8, required=False,
         label='New Password', help_text='Leave blank to keep current password.',

@@ -176,7 +176,7 @@ class LeadApiAgentPhoneTests(TestCase):
             self.assertEqual(r.status_code, 201, fmt)
             body = r.json()
             self.assertEqual(body['assigned_agent']['assignment'], 'auto')
-            self.assertEqual(body['assigned_agent']['name'], self.agent.get_full_name())
+            self.assertIn(body['assigned_agent']['name'], {self.agent.get_full_name(), self.manager.get_full_name()})
             self.assertIn('warning', body)
 
 
@@ -195,6 +195,10 @@ class LeadApiNeverLosesLeadTests(TestCase):
         body, lead = self.send(json.dumps({'full_name': 'Ali', 'phone': '0321', 'source': 'chat bot widget', 'lead_type': 'buyerr'}))
         self.assertEqual((lead.source, lead.lead_type, lead.assigned_to), ('chatbot', 'buyer', self.agent))
         self.assertIn('chatbot', body['warning'])
+
+    def test_assigned_api_lead_is_marked_assigned(self):
+        body, lead = self.send(json.dumps({'full_name': 'Ali', 'phone': '03211234567'}))
+        self.assertEqual((lead.assigned_to, lead.status, body['status']), (self.agent, 'assigned', 'assigned'))
 
     def test_missing_name_and_phone_still_saved(self):
         body, lead = self.send(json.dumps({'email': 'x@y.pk'}))
@@ -314,7 +318,8 @@ class HomepageTeamExpandTests(TestCase):
 @override_settings(LEAD_API_KEY='lk')
 class AssignLeadsToggleTests(TestCase):
     def setUp(self):
-        self.admin = User.objects.create_user(username='ad', email='ad@x.pk', password='x', role=User.ROLE_ADMIN)
+        self.admin = User.objects.create_user(username='ad', email='ad@x.pk', password='x', role=User.ROLE_ADMIN,
+                                              can_receive_leads=False)
         self.on = User.objects.create_user(username='on', email='on@x.pk', password='x', role=User.ROLE_AGENT)
         self.off = User.objects.create_user(username='off', email='off@x.pk', password='x', role=User.ROLE_AGENT,
                                             phone='03008929319', can_receive_leads=False)
@@ -330,6 +335,53 @@ class AssignLeadsToggleTests(TestCase):
                              content_type='application/json', HTTP_X_API_KEY='lk')
         self.assertEqual(r.json()['assigned_agent']['assignment'], 'auto')
         self.assertEqual(r.json()['assigned_agent']['name'], self.on.get_full_name())
+
+    def test_auto_assign_ignores_role_and_follows_checkbox(self):
+        from .views import _auto_assign_agent
+        self.on.assigned_leads.model.objects.create(full_name='x', phone='1', assigned_to=self.on)
+        manager = User.objects.create_user(username='m', email='m@x.pk', password='x', role=User.ROLE_MANAGER)
+        self.assertEqual(_auto_assign_agent(), manager)
+
+    def test_newcomer_joins_rotation_without_catching_up(self):
+        from .views import _auto_assign_agent
+        from .models import Lead
+        for _ in range(5):  # veteran with a big backlog of past leads
+            Lead.objects.create(full_name='x', phone='1', assigned_to=self.on)
+        new = User.objects.create_user(username='n', email='n@x.pk', password='x', role=User.ROLE_MANAGER)
+        picks = []
+        for _ in range(4):
+            agent = _auto_assign_agent()
+            picks.append(agent)
+            Lead.objects.create(full_name='y', phone='2', assigned_to=agent)
+        self.assertEqual(picks, [new, self.on, new, self.on])
+
+    def test_unapproved_affiliate_gets_no_auto_leads(self):
+        from .views import _auto_assign_agent
+        self.on.assigned_leads.model.objects.create(full_name='x', phone='1', assigned_to=self.on)
+        aff = User.objects.create_user(username='f', email='f@x.pk', password='x', role=User.ROLE_AFFILIATE,
+                                       affiliate_status=User.AFFILIATE_STATUS_PENDING)
+        self.assertEqual(_auto_assign_agent(), self.on)
+        aff.affiliate_status = User.AFFILIATE_STATUS_APPROVED
+        aff.save()
+        self.assertEqual(_auto_assign_agent(), aff)
+
+    def test_team_form_validates_and_normalizes_phone(self):
+        self.client.force_login(self.admin)
+        data = {'first_name': 'A', 'last_name': 'B', 'email': 'on@x.pk', 'role': 'agent',
+                'assigned_role': '', 'is_active': 'True', 'badge': '', 'can_receive_leads': 'on'}
+        url = f'/crm/team/{self.on.pk}/edit/'
+        for bad in ('+92311002884', '0311 00288', '04211234567', 'abc'):
+            r = self.client.post(url, {**data, 'phone': bad})
+            self.assertContains(r, 'valid Pakistani mobile number', msg_prefix=bad)
+        r = self.client.post(url, {**data, 'phone': '+92 300 892-9319'})  # same as self.off
+        self.assertContains(r, 'already used by')
+        for good in ('0311 0028840', '+92 311 0028840', '00923110028840', '923110028840'):
+            self.client.post(url, {**data, 'phone': good})
+            self.on.refresh_from_db()
+            self.assertEqual(self.on.phone, '+923110028840', good)
+        self.client.post(url, {**data, 'phone': '03110028840'})  # re-saving own number isn't a clash
+        self.on.refresh_from_db()
+        self.assertEqual(self.on.phone, '+923110028840')
 
     def test_lead_form_hides_disabled_agent_but_keeps_current_assignee(self):
         from .forms import LeadForm

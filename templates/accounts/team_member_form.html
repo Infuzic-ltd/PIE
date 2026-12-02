@@ -107,7 +107,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);bo
         </div>
         <div class="form-group">
           <label>Phone Number</label>
-          <input type="text" name="phone" value="{{ form.phone.value|default:'' }}" placeholder="+92 300 0000000">
+          <input type="tel" inputmode="tel" name="phone" value="{{ form.phone.value|default:'' }}" placeholder="+92 300 0000000">
           {% for e in form.phone.errors %}<div class="field-err">{{ e }}</div>{% endfor %}
         </div>
       </div>
