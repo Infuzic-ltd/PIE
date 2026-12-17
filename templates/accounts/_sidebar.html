@@ -85,7 +85,9 @@
       <div class="pie-subnav">
         <a href="{% url 'lead_list' %}" class="{% if url_name == 'lead_list' %}pie-active{% endif %}">All Leads</a>
         <a href="{% url 'lead_create' %}" class="{% if url_name == 'lead_create' %}pie-active{% endif %}">Add Lead</a>
+        {% if request.user.can_use_lead_link or request.user.is_crm_admin %}
         <a href="{% url 'my_lead_link' %}" class="{% if url_name == 'my_lead_link' %}pie-active{% endif %}">My Lead Link</a>
+        {% endif %}
       </div>
     </div>
 

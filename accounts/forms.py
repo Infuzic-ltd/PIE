@@ -176,7 +176,7 @@ class TeamMemberCreateForm(TeamPhoneMixin, forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ['first_name', 'last_name', 'email', 'phone', 'role', 'assigned_role', 'password', 'badge', 'financial_person', 'legal_person', 'can_receive_leads']
+        fields = ['first_name', 'last_name', 'email', 'phone', 'role', 'assigned_role', 'password', 'badge', 'financial_person', 'legal_person', 'can_receive_leads', 'can_use_lead_link']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -205,7 +205,7 @@ class TeamMemberUpdateForm(TeamPhoneMixin, forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ['first_name', 'last_name', 'email', 'phone', 'role', 'assigned_role', 'is_active', 'badge', 'financial_person', 'legal_person', 'can_receive_leads']
+        fields = ['first_name', 'last_name', 'email', 'phone', 'role', 'assigned_role', 'is_active', 'badge', 'financial_person', 'legal_person', 'can_receive_leads', 'can_use_lead_link']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

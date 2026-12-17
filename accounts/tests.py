@@ -588,3 +588,59 @@ class LeadLinkTests(TestCase):
         page = self.client.get('/crm/leads/my-link/')
         self.assertNotContains(page, 'Team lead links')
         self.assertContains(page, 'Sana Malik')
+
+
+class LeadLinkPermissionTests(TestCase):
+    def setUp(self):
+        from .models import LeadLink
+        self.admin = User.objects.create_user(username='ad', email='ad@x.pk', password='x', role=User.ROLE_ADMIN,
+                                              can_receive_leads=False)
+        self.agent = User.objects.create_user(username='a', email='a@x.pk', password='x', role=User.ROLE_AGENT,
+                                              first_name='Bilal', last_name='Hameed')
+        self.other = User.objects.create_user(username='o', email='o@x.pk', password='x', role=User.ROLE_AGENT)
+        self.link = LeadLink.for_agent(self.agent)
+
+    def test_on_by_default_and_admin_can_turn_off(self):
+        self.assertTrue(self.agent.can_use_lead_link)
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get('/crm/team/add/'), 'name="can_use_lead_link" value="true" style="width:auto" checked')
+        data = {'first_name': 'Bilal', 'last_name': 'Hameed', 'email': 'a@x.pk', 'phone': '', 'role': 'agent',
+                'assigned_role': '', 'is_active': 'True', 'badge': '', 'can_receive_leads': 'true'}
+        self.client.post(f'/crm/team/{self.agent.pk}/edit/', data)
+        self.agent.refresh_from_db()
+        self.assertFalse(self.agent.can_use_lead_link)
+        self.assertTrue(self.agent.can_receive_leads)
+
+    def test_disabled_member_cannot_open_or_generate(self):
+        self.other.can_use_lead_link = False
+        self.other.save()
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get('/crm/leads/my-link/').status_code, 403)
+        self.assertEqual(self.client.post('/crm/leads/my-link/').status_code, 403)
+        self.assertFalse(hasattr(User.objects.get(pk=self.other.pk), 'lead_link'))
+        self.assertNotContains(self.client.get('/crm/leads/'), 'My Lead Link')
+
+    def test_disabled_admin_still_sees_leaderboard_but_no_link(self):
+        self.admin.can_use_lead_link = False
+        self.admin.save()
+        self.client.force_login(self.admin)
+        self.client.post('/crm/leads/my-link/')
+        page = self.client.get('/crm/leads/my-link/')
+        self.assertContains(page, 'Lead Link is turned off for your account')
+        self.assertContains(page, 'Team lead links')
+        self.assertNotContains(page, 'Generate my link')
+        self.assertFalse(hasattr(User.objects.get(pk=self.admin.pk), 'lead_link'))
+
+    def test_shared_link_of_disabled_member_still_collects_leads_via_rotation(self):
+        self.agent.can_use_lead_link = False
+        self.agent.save()
+        from .models import Lead
+        Lead.objects.create(full_name='x', phone='1', assigned_to=self.agent)  # agent had a lead most recently
+        page = self.client.get(f'/go/{self.link.code}/')
+        self.assertContains(page, 'Hey there!')
+        self.assertNotContains(page, 'Bilal')
+        r = self.client.post(f'/go/{self.link.code}/', {'full_name': 'Sana', 'phone': '03331234567'})
+        self.assertNotIn('whatsapp_url', r.json())
+        lead = self.link.leads.get()
+        self.assertEqual(lead.assigned_to, self.other)
+        self.assertIn('no longer has lead links enabled', lead.activities.first().description)

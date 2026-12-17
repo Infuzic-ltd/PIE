@@ -467,6 +467,10 @@ def _lead_link_url(request, link, via=''):
     return f'{url}?via={via}' if via else url
 
 
+def _lead_link_enabled(member):
+    return member.is_active and member.can_use_lead_link
+
+
 def agent_lead_form(request, code):
     """Public lead form behind a team member's personal link. Leads it creates are assigned to that member,
     so the leads each social media video brings in are attributed to the agent who posted it."""
@@ -477,7 +481,7 @@ def agent_lead_form(request, code):
     if request.method == 'POST':
         return _submit_agent_lead(request, link, platform)
 
-    agent = link.agent if link.agent.is_active else None
+    agent = link.agent if _lead_link_enabled(link.agent) else None
     response = render(request, 'website/agent_lead_form.html', {
         'link': link,
         'agent': agent,
@@ -524,9 +528,10 @@ def _submit_agent_lead(request, link, platform):
     timeline = next((label for key, label, _ in LEAD_LINK_TIMELINES if key == data.get('timeline')), '')
 
     agent = link.agent
+    enabled = _lead_link_enabled(agent)
     first_name = full_name.split()[0]
     success = {'ok': True, 'first_name': first_name}
-    if agent.is_active:
+    if enabled:
         success.update(agent_name=agent.first_name, whatsapp_url=(
             f"https://wa.me/{_whatsapp_number(agent.phone)}?text="
             + quote(f"Hi {agent.first_name}! I'm {full_name}, I just filled in your PIE Real Estate form.")
@@ -536,7 +541,7 @@ def _submit_agent_lead(request, link, platform):
     if Lead.objects.filter(lead_link=link, phone=phone, created_at__gte=timezone.now() - timedelta(days=1)).exists():
         return JsonResponse(success, status=201)
 
-    owner = agent if agent.is_active and agent.can_receive_leads else _auto_assign_agent()
+    owner = agent if enabled and agent.can_receive_leads else _auto_assign_agent()
     lead = Lead.objects.create(
         full_name=full_name,
         phone=phone,
@@ -558,7 +563,8 @@ def _submit_agent_lead(request, link, platform):
     if owner == agent:
         assignment = f' Assigned to {agent.get_full_name()}.'
     elif owner:
-        assignment = f' {agent.get_full_name()} is not accepting leads, so it was auto-assigned to {owner.get_full_name()}.'
+        reason = 'is not accepting leads' if enabled else "no longer has lead links enabled"
+        assignment = f' {agent.get_full_name()} {reason}, so it was auto-assigned to {owner.get_full_name()}.'
     else:
         assignment = ' No active agent available to assign.'
     LeadActivity.objects.create(
@@ -580,12 +586,15 @@ def _submit_agent_lead(request, link, platform):
 def my_lead_link(request):
     """Where a team member generates their personal lead link and sees what it brings in.
     Admins also get a leaderboard of every member's link."""
-    if request.method == 'POST':
+    allowed = request.user.can_use_lead_link
+    if not allowed and not request.user.is_crm_admin:
+        return render(request, 'accounts/403.html', status=403)
+    if request.method == 'POST' and allowed:
         LeadLink.for_agent(request.user)
         return redirect(f"{reverse('my_lead_link')}?new=1")
 
-    link = LeadLink.objects.filter(agent=request.user).first()
-    ctx = {'link': link, 'just_created': request.GET.get('new') == '1' and link is not None}
+    link = LeadLink.objects.filter(agent=request.user).first() if allowed else None
+    ctx = {'allowed': allowed, 'link': link, 'just_created': request.GET.get('new') == '1' and link is not None}
     if link:
         leads = link.leads.all()
         total = leads.count()

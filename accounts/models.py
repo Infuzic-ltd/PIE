@@ -92,6 +92,11 @@ class User(AbstractUser):
         default=True, verbose_name='Assign Leads',
         help_text='When off, leads cannot be assigned to this user (manually, by auto-assign, or via the API).',
     )
+    can_use_lead_link = models.BooleanField(
+        default=True, verbose_name='Lead Link',
+        help_text='When off, this member cannot use a personal lead link; leads from a link they already '
+                  'shared go to the auto-assign rotation instead.',
+    )
     badge = models.CharField(max_length=30, choices=BADGE_CHOICES, blank=True, default=BADGE_NONE)
 
     invited_by = models.ForeignKey(

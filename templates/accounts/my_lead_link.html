@@ -125,10 +125,13 @@ tr.me td{background:#fffaf0}
 </div>
 <div class="content">
 
-{% if not request.user.can_receive_leads %}
+{% if allowed and not request.user.can_receive_leads %}
 <div class="warn">⚠️ <span><b>Assign Leads is turned off on your profile.</b> Leads from your link are still recorded as yours, but they're assigned through the rotation until an admin turns it on.</span></div>
 {% endif %}
 
+{% if not allowed %}
+<div class="warn">🔒 <span><b>Lead Link is turned off for your account.</b> Turn on "Lead Link" on your profile in Team to get your own link. You can still see every member's link below.</span></div>
+{% else %}
 {% if not link %}
 <div class="hero empty-hero">
   <div class="phone"><div class="play"></div><span class="chip">🔗 Link in bio</span><span class="heart">❤️</span><span class="heart h2">🏡</span><span class="heart h3">✨</span></div>
@@ -203,6 +206,7 @@ tr.me td{background:#fffaf0}
   {% endif %}
 </div>
 {% endif %}
+{% endif %}
 
 {% if request.user.is_crm_admin %}
 <div class="card">
@@ -214,7 +218,7 @@ tr.me td{background:#fffaf0}
     {% for row in leaderboard %}
     <tr class="{% if row.agent_id == request.user.id %}me{% endif %}">
       <td>{% if forloop.counter == 1 and row.lead_count %}<span class="medal">🥇</span>{% elif forloop.counter == 2 and row.lead_count %}<span class="medal">🥈</span>{% elif forloop.counter == 3 and row.lead_count %}<span class="medal">🥉</span>{% else %}{{ forloop.counter }}{% endif %}</td>
-      <td><div class="who">{{ row.agent.get_full_name }}</div><div class="sub">{{ row.agent.get_effective_role_name }}{% if not row.agent.is_active %} · inactive{% endif %}</div></td>
+      <td><div class="who">{{ row.agent.get_full_name }}</div><div class="sub">{{ row.agent.get_effective_role_name }}{% if not row.agent.is_active %} · inactive{% elif not row.agent.can_use_lead_link %} · Lead Link off{% endif %}</div></td>
       <td><code>/go/{{ row.code }}/</code></td>
       <td class="num">{{ row.visits }}</td>
       <td class="num">{{ row.lead_count }}</td>
