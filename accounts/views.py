@@ -25,8 +25,9 @@ from py_vapid import Vapid01
 from .forms import (
     SignupForm, LoginForm, PropertyForm, CustomerForm, BlockForm, TeamMemberCreateForm, TeamMemberUpdateForm,
     RoleForm, LeadForm, LeadDocumentForm, AffiliateInviteForm, ChangePasswordForm, CustomerFeedbackForm,
+    PK_MOBILE_RE,
 )
-from .models import Property, PropertyImage, PropertyDocument, PropertyActivity, PushSubscription, Notification, Role, User, Customer, Block, BlockRequiredDocument, Lead, LeadActivity, LeadDocument, LeadPayment, AgentTarget, PropertySubmission, PropertySubmissionImage, SiteSettings, WhatsAppMessage, CustomerFeedback
+from .models import Property, PropertyImage, PropertyDocument, PropertyActivity, PushSubscription, Notification, Role, User, Customer, Block, BlockRequiredDocument, Lead, LeadActivity, LeadDocument, LeadPayment, AgentTarget, PropertySubmission, PropertySubmissionImage, SiteSettings, WhatsAppMessage, CustomerFeedback, LeadLink
 from . import payments as safepay_payments
 from .emailer import send_html_email, EmailNotConfigured, EmailSendError
 from .reports import build_dashboard_pdf
@@ -409,6 +410,204 @@ def submit_property_lead(request, pk):
         notify_lead_assigned(lead)
 
     return JsonResponse({'ok': True}, status=201)
+
+
+# ── Agent lead links (/go/<code>/) ────────────────────────────────────────────
+
+# Budget bubbles on the lead-link form: (key, label, min, max) in PKR. Rent is monthly.
+LEAD_LINK_BUDGETS = {
+    'buy': [
+        ('u50l', 'Under 50 Lac', None, 5_000_000),
+        ('50l-1c', '50 Lac – 1 Crore', 5_000_000, 10_000_000),
+        ('1c-3c', '1 – 3 Crore', 10_000_000, 30_000_000),
+        ('3c-5c', '3 – 5 Crore', 30_000_000, 50_000_000),
+        ('5c+', '5 Crore +', 50_000_000, None),
+    ],
+    'rent': [
+        ('u50k', 'Under 50K / month', None, 50_000),
+        ('50k-1l', '50K – 1 Lac / month', 50_000, 100_000),
+        ('1l-2l', '1 – 2 Lac / month', 100_000, 200_000),
+        ('2l+', '2 Lac + / month', 200_000, None),
+    ],
+}
+LEAD_LINK_TIMELINES = [
+    ('now', 'Right away', '🔥'),
+    ('1-3m', 'In 1–3 months', '📆'),
+    ('3-6m', 'In 3–6 months', '🗓️'),
+    ('exploring', 'Just exploring', '👀'),
+]
+LEAD_LINK_GOALS = [
+    (Lead.TYPE_BUYER, 'Buy a property', '🏡'),
+    (Lead.TYPE_TENANT, 'Rent a place', '🔑'),
+    (Lead.TYPE_SELLER, 'Sell my property', '💰'),
+    (Lead.TYPE_INVESTOR, 'Invest', '📈'),
+]
+LEAD_LINK_PROPERTY_TYPES = [('apartment', '🏢'), ('house', '🏠'), ('plot', '🌳'), ('commercial', '🏬')]
+
+
+def _normalize_lead_phone(raw):
+    """A Pakistani mobile (+923XXXXXXXXX), or an international number given with its country code; else None."""
+    compact = re.sub(r'[\s\-().]', '', raw or '')
+    match = PK_MOBILE_RE.match(compact)
+    if match:
+        return f'+92{match.group(1)}'
+    intl = re.fullmatch(r'(?:\+|00)([1-9]\d{7,14})', compact)
+    return f'+{intl.group(1)}' if intl else None
+
+
+def _whatsapp_number(phone):
+    match = PK_MOBILE_RE.match(re.sub(r'[\s\-().]', '', phone or ''))
+    return f'92{match.group(1)}' if match else ''
+
+
+def _lead_link_url(request, link, via=''):
+    url = request.build_absolute_uri(reverse('agent_lead_form', args=[link.code]))
+    if not request.get_host().startswith(('localhost', '127.0.0.1')):
+        url = url.replace('http://', 'https://', 1)
+    return f'{url}?via={via}' if via else url
+
+
+def agent_lead_form(request, code):
+    """Public lead form behind a team member's personal link. Leads it creates are assigned to that member,
+    so the leads each social media video brings in are attributed to the agent who posted it."""
+    link = get_object_or_404(LeadLink.objects.select_related('agent'), code=code)
+    platforms = dict(Lead.PLATFORM_CHOICES)
+    via = (request.POST.get('via') or request.GET.get('via') or '').lower()
+    platform = via if via in platforms else ''
+    if request.method == 'POST':
+        return _submit_agent_lead(request, link, platform)
+
+    agent = link.agent if link.agent.is_active else None
+    response = render(request, 'website/agent_lead_form.html', {
+        'link': link,
+        'agent': agent,
+        'via': platform,
+        'goals': LEAD_LINK_GOALS,
+        'property_types': [(key, label, icon) for (key, label), (_, icon)
+                           in zip(Lead.INTEREST_CHOICES, LEAD_LINK_PROPERTY_TYPES)],
+        'budgets': {kind: [(key, label) for key, label, _, _ in options] for kind, options in LEAD_LINK_BUDGETS.items()},
+        'timelines': LEAD_LINK_TIMELINES,
+        'areas': list(Block.objects.values_list('name', flat=True)[:16]),
+    })
+    # Count each browser once per month, so refreshes and back-navigation don't inflate the visit count.
+    cookie = f'pie_ll_{link.pk}'
+    if cookie not in request.COOKIES:
+        LeadLink.objects.filter(pk=link.pk).update(visits=F('visits') + 1)
+        response.set_cookie(cookie, '1', max_age=60 * 60 * 24 * 30, samesite='Lax')
+    return response
+
+
+def _submit_agent_lead(request, link, platform):
+    data = request.POST
+    if data.get('company_website'):  # honeypot: hidden from people, filled in by bots
+        return JsonResponse({'ok': True}, status=201)
+
+    full_name = data.get('full_name', '').strip()[:150]
+    phone = _normalize_lead_phone(data.get('phone', ''))
+    errors = {}
+    if not full_name:
+        errors['full_name'] = 'Please tell us your name.'
+    if not phone:
+        errors['phone'] = 'Enter a valid mobile number, e.g. 0300 1234567 (overseas: start with your country code).'
+    if errors:
+        return JsonResponse({'ok': False, 'errors': errors}, status=400)
+
+    lead_type = data.get('lead_type')
+    if lead_type not in dict(Lead.TYPE_CHOICES):
+        lead_type = Lead.TYPE_BUYER
+    interests = [i for i in data.getlist('interested_in') if i in dict(Lead.INTEREST_CHOICES)]
+    areas = [a.strip() for a in data.getlist('areas') if a.strip()]
+    if data.get('area_other', '').strip():
+        areas.append(data['area_other'].strip())
+    budget = next((b for b in LEAD_LINK_BUDGETS['rent' if lead_type == Lead.TYPE_TENANT else 'buy']
+                   if b[0] == data.get('budget')), None)
+    timeline = next((label for key, label, _ in LEAD_LINK_TIMELINES if key == data.get('timeline')), '')
+
+    agent = link.agent
+    first_name = full_name.split()[0]
+    success = {'ok': True, 'first_name': first_name}
+    if agent.is_active:
+        success.update(agent_name=agent.first_name, whatsapp_url=(
+            f"https://wa.me/{_whatsapp_number(agent.phone)}?text="
+            + quote(f"Hi {agent.first_name}! I'm {full_name}, I just filled in your PIE Real Estate form.")
+        ) if _whatsapp_number(agent.phone) else '')
+
+    # A double tap or a second visit the same day updates nothing and creates no duplicate.
+    if Lead.objects.filter(lead_link=link, phone=phone, created_at__gte=timezone.now() - timedelta(days=1)).exists():
+        return JsonResponse(success, status=201)
+
+    owner = agent if agent.is_active and agent.can_receive_leads else _auto_assign_agent()
+    lead = Lead.objects.create(
+        full_name=full_name,
+        phone=phone,
+        email=data.get('email', '').strip()[:254],
+        lead_type=lead_type,
+        source='agent_link',
+        lead_link=link,
+        link_platform=platform,
+        interested_in=interests,
+        area_preferences=', '.join(areas)[:500],
+        budget_min=budget[2] if budget else None,
+        budget_max=budget[3] if budget else None,
+        other_requirements=f'Timeline: {timeline}' if timeline else '',
+        notes=data.get('message', '').strip()[:2000],
+        assigned_to=owner,
+    )
+
+    via = f' via {lead.get_link_platform_display()}' if platform else ''
+    if owner == agent:
+        assignment = f' Assigned to {agent.get_full_name()}.'
+    elif owner:
+        assignment = f' {agent.get_full_name()} is not accepting leads, so it was auto-assigned to {owner.get_full_name()}.'
+    else:
+        assignment = ' No active agent available to assign.'
+    LeadActivity.objects.create(
+        lead=lead, activity_type=LeadActivity.TYPE_CREATED,
+        description=f"Lead submitted through {agent.get_full_name()}'s lead link{via}.{assignment}",
+    )
+    if owner:
+        try:
+            notify_user(owner, 'New Lead from Your Link' if owner == agent else 'New Lead Assigned',
+                        f'{lead.full_name} wants to {dict((k, l) for k, l, _ in LEAD_LINK_GOALS)[lead_type].lower()}{via}.',
+                        f'/crm/leads/{lead.pk}/')
+            notify_lead_assigned(lead)
+        except Exception:
+            logger.exception('Lead link: lead %s saved, but notification failed', lead.pk)
+    return JsonResponse(success, status=201)
+
+
+@login_required
+def my_lead_link(request):
+    """Where a team member generates their personal lead link and sees what it brings in.
+    Admins also get a leaderboard of every member's link."""
+    if request.method == 'POST':
+        LeadLink.for_agent(request.user)
+        return redirect(f"{reverse('my_lead_link')}?new=1")
+
+    link = LeadLink.objects.filter(agent=request.user).first()
+    ctx = {'link': link, 'just_created': request.GET.get('new') == '1' and link is not None}
+    if link:
+        leads = link.leads.all()
+        total = leads.count()
+        platform_counts = dict(leads.exclude(link_platform='').order_by().values_list('link_platform').annotate(n=Count('pk')))
+        ctx.update(
+            url=_lead_link_url(request, link),
+            platforms=[(key, label, _lead_link_url(request, link, key), platform_counts.get(key, 0))
+                       for key, label in Lead.PLATFORM_CHOICES if key != 'other'],
+            total_leads=total,
+            closed_leads=leads.filter(status=Lead.STATUS_DEAL_CLOSED).count(),
+            conversion=round(total * 100 / link.visits) if link.visits else None,
+            recent_leads=leads.select_related('assigned_to')[:8],
+        )
+    if request.user.is_crm_admin:
+        ctx['leaderboard'] = (
+            LeadLink.objects.select_related('agent')
+            .annotate(lead_count=Count('leads'),
+                      closed=Count('leads', filter=Q(leads__status=Lead.STATUS_DEAL_CLOSED)),
+                      last_lead=Max('leads__created_at'))
+            .order_by('-lead_count', '-visits')
+        )
+    return render(request, 'accounts/my_lead_link.html', ctx)
 
 
 def initiate_featured_payment(request, pk):

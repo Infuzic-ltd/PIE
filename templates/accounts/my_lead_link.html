@@ -1,0 +1,289 @@
+{% load static %}
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>My Lead Link — PIE Real Estate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="{% static 'accounts/js/notification-bell.js' %}"></script>
+<style>
+:root{--navy:#0d1b3e;--gold:#eaa33b;--gold-2:#f7c873;--bg:#f1f4f9;--line:#e7ecf3;--ink:#1a2332;--ink-soft:#5a6678;--ink-faint:#8a94a6;--blue:#2563eb;--green:#16a34a;--orange:#f59e0b;--radius:14px;--shadow:0 1px 3px rgba(16,30,60,.05),0 10px 30px rgba(16,30,60,.05);--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.5}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer}
+.shell{display:flex;min-height:100vh}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:16px;padding:14px 26px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.topbar h1{font-size:18px;font-weight:700;flex:1}
+.content{padding:24px 26px 40px;flex:1;display:flex;flex-direction:column;gap:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.card-h h2{font-size:15px;font-weight:700}
+.card-h .sub{font-size:12.5px;color:var(--ink-faint)}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:10px;font-size:13px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink);white-space:nowrap;transition:.2s}
+.btn:hover{border-color:#cfd7e3}
+
+/* hero */
+.hero{position:relative;overflow:hidden;border-radius:18px;background:linear-gradient(135deg,#0d1b3e 0%,#172b5c 60%,#22357a 100%);color:#fff;padding:28px;display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center;box-shadow:0 20px 40px -18px rgba(13,27,62,.6)}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;filter:blur(60px);opacity:.5;pointer-events:none;animation:float 14s ease-in-out infinite alternate}
+.hero::before{width:320px;height:320px;background:var(--gold);top:-160px;right:120px}
+.hero::after{width:280px;height:280px;background:#ff6f91;bottom:-180px;left:-60px;opacity:.3;animation-delay:-5s}
+@keyframes float{to{transform:translate(40px,30px) scale(1.1)}}
+.hero>*{position:relative;z-index:1}
+.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--gold-2)}
+.hero h2{font-family:'Poppins',sans-serif;font-size:26px;font-weight:700;line-height:1.2;margin:6px 0 8px}
+.hero p{color:#c3cbdc;font-size:14px;max-width:520px}
+.linkbox{display:flex;align-items:center;gap:8px;margin-top:18px;padding:6px 6px 6px 16px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);max-width:560px}
+.linkbox code{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copy{position:relative;display:inline-flex;align-items:center;gap:7px;padding:11px 18px;border-radius:10px;border:0;background:linear-gradient(135deg,var(--gold),var(--gold-2));color:#1a1204;font-weight:700;font-size:13.5px;transition:transform .2s var(--ease);white-space:nowrap}
+.copy:active{transform:scale(.95)}
+.copy.done{background:#22c55e;color:#fff}
+.hero-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ghost{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font-size:13px;font-weight:600;transition:.2s}
+.ghost:hover{background:rgba(255,255,255,.14)}
+.qr{background:#fff;border-radius:16px;padding:12px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.qr #qr{width:150px;height:150px}
+.qr #qr img,.qr #qr canvas{width:150px!important;height:150px!important}
+.qr button{margin-top:8px;border:0;background:none;color:var(--navy);font-weight:700;font-size:12.5px}
+
+/* empty state */
+.empty-hero{grid-template-columns:1fr;text-align:center;justify-items:center;padding:44px 28px}
+.phone{width:120px;height:200px;border-radius:24px;border:3px solid rgba(255,255,255,.35);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));position:relative;margin-bottom:22px;animation:bob 4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px) rotate(-2deg)}}
+.phone .play{position:absolute;inset:0;margin:auto;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center}
+.phone .play::after{content:"";border-left:16px solid #fff;border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:5px}
+.phone .chip{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:var(--gold);color:#1a1204;font-size:10.5px;font-weight:800;padding:5px 9px;border-radius:20px;white-space:nowrap;box-shadow:0 6px 14px rgba(234,163,59,.5);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{transform:translateX(-50%) scale(1.08)}}
+.phone .heart{position:absolute;right:-14px;top:40px;font-size:20px;animation:fly 3s ease-in infinite}
+.phone .heart.h2{top:70px;right:-24px;animation-delay:1s;font-size:16px}
+.phone .heart.h3{top:20px;right:-8px;animation-delay:2s;font-size:14px}
+@keyframes fly{0%{opacity:0;transform:translateY(20px) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-60px) scale(1.2)}}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:26px 0;max-width:720px;width:100%}
+.how div{padding:14px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);font-size:13px;color:#dbe2f0;text-align:left}
+.how b{display:block;color:#fff;font-size:14px;margin:4px 0 2px}
+.how .n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#1a1204;font-weight:800;font-size:12px}
+.generate{position:relative;overflow:hidden;padding:16px 34px;border-radius:14px;border:0;background:linear-gradient(135deg,var(--gold),var(--gold-2));color:#1a1204;font-family:'Poppins',sans-serif;font-weight:700;font-size:16px;box-shadow:0 14px 30px -10px rgba(234,163,59,.8);transition:transform .25s var(--ease)}
+.generate:hover{transform:translateY(-2px) scale(1.02)}
+.generate::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-20deg);animation:sweep 3s ease-in-out infinite}
+@keyframes sweep{0%,55%{left:-60%}100%{left:130%}}
+
+/* platforms */
+.platforms{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:16px 18px}
+.plat{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;text-align:left;transition:transform .2s var(--ease),border-color .2s,box-shadow .2s}
+.plat:hover{transform:translateY(-2px);border-color:var(--c);box-shadow:0 10px 22px -12px var(--c)}
+.plat .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:var(--c);font-weight:800;font-size:15px}
+.plat .nm{font-weight:700;font-size:13.5px}
+.plat .ct{font-size:12px;color:var(--ink-faint)}
+.plat .cp{font-size:11.5px;color:var(--c);font-weight:700}
+.plat.done{border-color:#22c55e}
+.plat.done .cp{color:#16a34a}
+
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kpi{padding:16px 18px}
+.kpi .kl{font-size:12px;color:var(--ink-soft);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.kpi .kv{font-size:26px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .ks{font-size:12px;color:var(--ink-faint)}
+
+/* tables */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f1f3f6;color:#111;font-weight:600;text-align:left;padding:10px 14px;white-space:nowrap}
+td{padding:11px 14px;border-top:1px solid var(--line);background:#fff;vertical-align:middle}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.who{font-weight:600}
+.sub{font-size:12px;color:var(--ink-faint)}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:600;color:#fff}
+.medal{font-size:16px}
+tr.me td{background:#fffaf0}
+.empty{text-align:center;padding:36px 20px;color:var(--ink-soft);font-size:13.5px}
+.warn{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:12px;background:#fff7e6;border:1px solid #fde3b0;color:#8a5a00;font-size:13px}
+.banner{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:12px;background:linear-gradient(90deg,#dcfce7,#f0fdf4);border:1px solid #bbf7d0;color:#14532d;font-weight:600;font-size:14px;animation:drop .6s var(--ease)}
+@keyframes drop{from{opacity:0;transform:translateY(-12px)}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
+
+.scrim{display:none;position:fixed;inset:0;background:rgba(8,16,36,.5);z-index:35}
+.float-menu{display:none;position:fixed;top:14px;left:14px;z-index:60;width:42px;height:42px;border-radius:12px;border:none;background:var(--navy);color:#fff;cursor:pointer;align-items:center;justify-content:center}
+.float-menu svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2}
+@media(max-width:1100px){.platforms{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:880px){.sidebar{position:fixed;left:0;top:0;transform:translateX(-100%);transition:transform .25s ease}body.nav-open .sidebar{transform:translateX(0)}body.nav-open .scrim{display:block}.float-menu{display:inline-flex}.content{padding:18px 16px 40px}
+  .hero{grid-template-columns:1fr;padding:22px}.qr{justify-self:start}.kpis{grid-template-columns:1fr 1fr}.how{grid-template-columns:1fr}.platforms{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head><body>
+<div class="scrim" id="scrim"></div>
+<canvas id="confetti"></canvas>
+<div class="shell">
+<button class="float-menu" id="menuBtn"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+
+{% include 'accounts/_sidebar.html' %}
+
+<main class="main">
+<div class="topbar">
+  <button class="float-menu" id="menuBtnTop" style="position:static;width:36px;height:36px;border-radius:9px;background:var(--navy)"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <h1>My Lead Link</h1>
+  {% if link %}<a href="{{ url }}" target="_blank" class="btn">Preview my form ↗</a>{% endif %}
+</div>
+<div class="content">
+
+{% if not request.user.can_receive_leads %}
+<div class="warn">⚠️ <span><b>Assign Leads is turned off on your profile.</b> Leads from your link are still recorded as yours, but they're assigned through the rotation until an admin turns it on.</span></div>
+{% endif %}
+
+{% if not link %}
+<div class="hero empty-hero">
+  <div class="phone"><div class="play"></div><span class="chip">🔗 Link in bio</span><span class="heart">❤️</span><span class="heart h2">🏡</span><span class="heart h3">✨</span></div>
+  <div class="eyebrow">Your personal lead link</div>
+  <h2>Turn every video into leads in your name</h2>
+  <p style="margin:0 auto">Get one link that's yours. Add it to your TikTok, Instagram, Facebook or YouTube videos, and every enquiry that comes through it lands straight in your leads.</p>
+  <div class="how">
+    <div><span class="n">1</span><b>Generate</b>One tap, and the link is yours for good.</div>
+    <div><span class="n">2</span><b>Post</b>Put it in your caption, bio or story, or show the QR code in the video.</div>
+    <div><span class="n">3</span><b>Get leads</b>Viewers fill in a quick, fun form, and the lead is assigned to you with a WhatsApp alert.</div>
+  </div>
+  <form method="post">{% csrf_token %}<button class="generate" type="submit">✨ Generate my link</button></form>
+</div>
+{% else %}
+
+{% if just_created %}<div class="banner">🎉 Your link is live! Copy it below and add it to your next video.</div>{% endif %}
+
+<div class="hero">
+  <div>
+    <div class="eyebrow">Your personal lead link</div>
+    <h2>Every lead from this link is yours</h2>
+    <p>Add it to your video captions, bio or stories. Viewers fill in a quick form and the lead is assigned to you automatically.</p>
+    <div class="linkbox"><code id="link-url">{{ url }}</code><button class="copy" type="button" data-copy="{{ url }}">Copy link</button></div>
+    <div class="hero-actions">
+      <a class="ghost" href="https://wa.me/?text={{ url|urlencode }}" target="_blank" rel="noopener">💬 Share on WhatsApp</a>
+      <a class="ghost" href="{{ url }}" target="_blank">👀 Preview form</a>
+    </div>
+  </div>
+  <div class="qr"><div id="qr"></div><button type="button" id="qr-dl">⬇ Download QR</button></div>
+</div>
+
+<div class="kpis">
+  <div class="card kpi"><div class="kl">Link visits</div><div class="kv" data-count="{{ link.visits }}">{{ link.visits }}</div><div class="ks">People who opened your form</div></div>
+  <div class="card kpi"><div class="kl">Leads</div><div class="kv" data-count="{{ total_leads }}">{{ total_leads }}</div><div class="ks">Forms submitted</div></div>
+  <div class="card kpi"><div class="kl">Conversion</div><div class="kv">{% if conversion is not None %}{{ conversion }}%{% else %}—{% endif %}</div><div class="ks">Visits that became leads</div></div>
+  <div class="card kpi"><div class="kl">Deals closed</div><div class="kv" data-count="{{ closed_leads }}">{{ closed_leads }}</div><div class="ks">From your link</div></div>
+</div>
+
+<div class="card">
+  <div class="card-h"><div><h2>Posting somewhere specific?</h2><div class="sub">Copy a tagged link per platform to see which one brings you the most leads.</div></div></div>
+  <div class="platforms">
+    {% for key, label, tagged, count in platforms %}
+    <button type="button" class="plat" data-copy="{{ tagged }}" style="--c:{% if key == 'tiktok' %}#111{% elif key == 'instagram' %}#d62976{% elif key == 'facebook' %}#1877f2{% elif key == 'youtube' %}#ff0000{% else %}#25d366{% endif %}">
+      <span class="ic">{% if key == 'tiktok' %}♪{% elif key == 'instagram' %}◎{% elif key == 'facebook' %}f{% elif key == 'youtube' %}▶{% else %}✆{% endif %}</span>
+      <span class="nm">{{ label }}</span>
+      <span class="ct">{{ count }} lead{{ count|pluralize }}</span>
+      <span class="cp">Copy link</span>
+    </button>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-h"><h2>Latest leads from your link</h2>{% if total_leads %}<a class="btn" href="{% url 'lead_list' %}?source=agent_link">All leads</a>{% endif %}</div>
+  {% if recent_leads %}
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Lead</th><th>Looking to</th><th>Platform</th><th>Status</th><th>Received</th></tr></thead>
+    <tbody>
+    {% for l in recent_leads %}
+    <tr>
+      <td><a href="{% url 'lead_detail' l.pk %}" class="who">{{ l.full_name }}</a><div class="sub">{{ l.phone }}</div></td>
+      <td>{{ l.get_lead_type_display }}</td>
+      <td>{{ l.get_link_platform_display|default:"—" }}</td>
+      <td><span class="pill" style="background:{{ l.status_color }}">{{ l.get_status_display }}</span>{% if l.assigned_to_id != request.user.id %}<div class="sub">With {{ l.assigned_to.get_full_name|default:"no one" }}</div>{% endif %}</td>
+      <td style="white-space:nowrap">{{ l.created_at|date:"M d, Y" }}<div class="sub">{{ l.created_at|time:"P" }}</div></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty">No leads yet. Post a video with your link and they'll show up here. 🚀</div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if request.user.is_crm_admin %}
+<div class="card">
+  <div class="card-h"><div><h2>Team lead links</h2><div class="sub">Every member's link, ranked by leads brought in.</div></div></div>
+  {% if leaderboard %}
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>#</th><th>Member</th><th>Link</th><th class="num">Visits</th><th class="num">Leads</th><th class="num">Conversion</th><th class="num">Deals closed</th><th>Last lead</th></tr></thead>
+    <tbody>
+    {% for row in leaderboard %}
+    <tr class="{% if row.agent_id == request.user.id %}me{% endif %}">
+      <td>{% if forloop.counter == 1 and row.lead_count %}<span class="medal">🥇</span>{% elif forloop.counter == 2 and row.lead_count %}<span class="medal">🥈</span>{% elif forloop.counter == 3 and row.lead_count %}<span class="medal">🥉</span>{% else %}{{ forloop.counter }}{% endif %}</td>
+      <td><div class="who">{{ row.agent.get_full_name }}</div><div class="sub">{{ row.agent.get_effective_role_name }}{% if not row.agent.is_active %} · inactive{% endif %}</div></td>
+      <td><code>/go/{{ row.code }}/</code></td>
+      <td class="num">{{ row.visits }}</td>
+      <td class="num">{{ row.lead_count }}</td>
+      <td class="num">{% if row.visits %}{% widthratio row.lead_count row.visits 100 %}%{% else %}—{% endif %}</td>
+      <td class="num">{{ row.closed }}</td>
+      <td>{{ row.last_lead|date:"M d, Y"|default:"—" }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty">No one has generated a lead link yet.</div>
+  {% endif %}
+</div>
+{% endif %}
+
+</div></main></div>
+{% if link %}<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>{% endif %}
+<script>
+var mb=document.getElementById('menuBtn'),mbt=document.getElementById('menuBtnTop'),sc=document.getElementById('scrim');
+function tog(){document.body.classList.toggle('nav-open')}
+if(mb)mb.addEventListener('click',tog);if(mbt)mbt.addEventListener('click',tog);if(sc)sc.addEventListener('click',tog);
+
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function copyText(text){
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); return Promise.resolve();
+  }
+  document.querySelectorAll('[data-copy]').forEach(function(b){
+    b.addEventListener('click', function(){
+      copyText(b.dataset.copy).then(function(){
+        var label = b.classList.contains('plat') ? b.querySelector('.cp') : b, old = label.textContent;
+        b.classList.add('done'); label.textContent = 'Copied ✓';
+        setTimeout(function(){ b.classList.remove('done'); label.textContent = old; }, 1600);
+      });
+    });
+  });
+
+  // count-up
+  if (!reduce) document.querySelectorAll('[data-count]').forEach(function(el){
+    var end = +el.dataset.count; if (!end) return;
+    var t0 = performance.now();
+    (function step(t){ var p = Math.min(1, (t - t0) / 1100); el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); })(t0);
+  });
+
+  var qrEl = document.getElementById('qr');
+  if (qrEl && window.QRCode) {
+    new QRCode(qrEl, {text: document.getElementById('link-url').textContent.trim(), width: 300, height: 300, colorDark: '#0d1b3e', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H});
+    document.getElementById('qr-dl').addEventListener('click', function(){
+      var c = qrEl.querySelector('canvas'); if (!c) return;
+      var a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'my-pie-lead-link-qr.png'; a.click();
+    });
+  }
+
+  {% if just_created %}
+  if (!reduce) (function(){
+    var c = document.getElementById('confetti'), ctx = c.getContext('2d'), dpr = window.devicePixelRatio || 1;
+    c.width = innerWidth * dpr; c.height = innerHeight * dpr; ctx.scale(dpr, dpr);
+    var colors = ['#eaa33b','#f7c873','#2563eb','#ff6f91','#22c55e','#0d1b3e'], ps = [];
+    for (var i = 0; i < 150; i++) ps.push({x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - .5) * 16, vy: -Math.random() * 14 - 4, s: 5 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: colors[i % colors.length]});
+    var t0 = performance.now();
+    (function f(t){ ctx.clearRect(0, 0, innerWidth, innerHeight);
+      ps.forEach(function(p){ p.vy += .35; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * .6); ctx.restore(); });
+      if (t - t0 < 3500) requestAnimationFrame(f); else ctx.clearRect(0, 0, innerWidth, innerHeight); })(t0);
+  })();
+  {% endif %}
+})();
+</script>
+</body></html>

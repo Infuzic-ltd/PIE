@@ -500,3 +500,91 @@ class FeedbackRequestWhatsAppTests(TestCase):
         self.close_deal(old_status=Lead.STATUS_DOCUMENTATION)
         self.assertTrue(WhatsAppMessage.objects.filter(template_name='client_milestone_alert').exists())
         self.assertFalse(WhatsAppMessage.objects.filter(template_name='customer_feeback').exists())
+
+
+class LeadLinkTests(TestCase):
+    def setUp(self):
+        from .models import Block
+        self.agent = User.objects.create_user(username='a', email='a@x.pk', password='x', role=User.ROLE_AGENT,
+                                              first_name='Bilal', last_name='Hameed', phone='+923110028840')
+        self.other = User.objects.create_user(username='o', email='o@x.pk', password='x', role=User.ROLE_AGENT)
+        Block.objects.create(name='DHA Phase 6')
+        self.client.force_login(self.agent)
+        self.client.post('/crm/leads/my-link/')
+        self.link = self.agent.lead_link
+        self.client.logout()
+
+    def submit(self, **extra):
+        data = {'full_name': 'Sana Malik', 'phone': '0333 1234567', 'lead_type': 'tenant', 'interested_in': ['apartment', 'bogus'],
+                'areas': ['DHA Phase 6'], 'area_other': 'Clifton', 'budget': '50k-1l', 'timeline': 'now', 'via': 'tiktok', **extra}
+        return self.client.post(f'/go/{self.link.code}/', data)
+
+    def test_generate_once_and_keep(self):
+        self.assertRegex(self.link.code, r'^bilal-[a-z2-9]{4}$')
+        self.client.force_login(self.agent)
+        self.client.post('/crm/leads/my-link/')
+        from .models import LeadLink
+        self.assertEqual(LeadLink.objects.filter(agent=self.agent).count(), 1)
+        page = self.client.get('/crm/leads/my-link/').content.decode()
+        self.assertIn(f'/go/{self.link.code}/', page)
+        self.assertIn('?via=tiktok', page)
+
+    def test_form_counts_each_browser_once(self):
+        r = self.client.get(f'/go/{self.link.code}/?via=instagram')
+        self.assertContains(r, "Hey, I'm Bilal!")
+        self.assertContains(r, 'DHA Phase 6')
+        self.client.get(f'/go/{self.link.code}/')
+        self.link.refresh_from_db()
+        self.assertEqual(self.link.visits, 1)
+
+    def test_submission_creates_lead_for_link_owner(self):
+        r = self.submit()
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertIn('wa.me/923110028840', r.json()['whatsapp_url'])
+        lead = self.link.leads.get()
+        self.assertEqual((lead.assigned_to, lead.status, lead.source, lead.link_platform, lead.phone),
+                         (self.agent, 'assigned', 'agent_link', 'tiktok', '+923331234567'))
+        self.assertEqual((lead.lead_type, lead.interested_in, lead.area_preferences), ('tenant', ['apartment'], 'DHA Phase 6, Clifton'))
+        self.assertEqual((lead.budget_min, lead.budget_max, lead.other_requirements), (50_000, 100_000, 'Timeline: Right away'))
+        from .models import Notification
+        self.assertTrue(Notification.objects.filter(recipient=self.agent, title='New Lead from Your Link').exists())
+
+    def test_resubmission_same_day_is_not_duplicated(self):
+        self.submit()
+        self.assertEqual(self.submit(phone='+92 333 1234567').status_code, 201)
+        self.assertEqual(self.link.leads.count(), 1)
+
+    def test_bad_phone_and_honeypot(self):
+        r = self.submit(phone='12345')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('phone', r.json()['errors'])
+        self.assertEqual(self.submit(company_website='spam.biz').status_code, 201)
+        self.assertEqual(self.link.leads.count(), 0)
+        self.submit(phone='+971 50 123 4567')
+        self.assertEqual(self.link.leads.get().phone, '+971501234567')
+
+    def test_agent_not_accepting_leads_falls_back_but_keeps_attribution(self):
+        self.agent.can_receive_leads = False
+        self.agent.save()
+        self.submit()
+        lead = self.link.leads.get()
+        self.assertEqual(lead.assigned_to, self.other)
+        self.assertIn('not accepting leads', lead.activities.first().description)
+
+    def test_inactive_agent_link_still_collects_leads(self):
+        self.agent.is_active = False
+        self.agent.save()
+        self.assertContains(self.client.get(f'/go/{self.link.code}/'), 'Hey there!')
+        r = self.submit()
+        self.assertNotIn('whatsapp_url', r.json())
+        self.assertEqual(self.link.leads.get().assigned_to, self.other)
+
+    def test_admin_sees_leaderboard_agent_does_not(self):
+        self.submit()
+        admin = User.objects.create_user(username='ad', email='ad@x.pk', password='x', role=User.ROLE_ADMIN)
+        self.client.force_login(admin)
+        self.assertContains(self.client.get('/crm/leads/my-link/'), 'Team lead links')
+        self.client.force_login(self.agent)
+        page = self.client.get('/crm/leads/my-link/')
+        self.assertNotContains(page, 'Team lead links')
+        self.assertContains(page, 'Sana Malik')

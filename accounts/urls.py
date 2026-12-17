@@ -70,6 +70,7 @@ urlpatterns = [
     path('leads/', views.lead_list, name='lead_list'),
     path('leads/add/', views.lead_create, name='lead_create'),
     path('leads/check-phone/', views.lead_check_phone, name='lead_check_phone'),
+    path('leads/my-link/', views.my_lead_link, name='my_lead_link'),
     path('leads/<int:pk>/', views.lead_detail, name='lead_detail'),
     path('leads/<int:pk>/edit/', views.lead_update, name='lead_update'),
     path('leads/<int:pk>/delete/', views.lead_delete, name='lead_delete'),

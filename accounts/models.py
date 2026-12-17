@@ -440,6 +440,17 @@ class Lead(models.Model):
         ('phone_call', 'Phone Call'),
         ('social_media', 'Social Media'),
         ('chatbot', 'Chatbot'),
+        ('agent_link', 'Agent Lead Link'),
+        ('other', 'Other'),
+    ]
+
+    # Where the visitor clicked an agent's personal lead link (the ?via= tag on the link).
+    PLATFORM_CHOICES = [
+        ('tiktok', 'TikTok'),
+        ('instagram', 'Instagram'),
+        ('facebook', 'Facebook'),
+        ('youtube', 'YouTube'),
+        ('whatsapp', 'WhatsApp'),
         ('other', 'Other'),
     ]
 
@@ -522,6 +533,11 @@ class Lead(models.Model):
     created_by = models.ForeignKey(
         'User', on_delete=models.SET_NULL, null=True, related_name='created_leads'
     )
+    lead_link = models.ForeignKey(
+        'LeadLink', on_delete=models.SET_NULL, null=True, blank=True, related_name='leads',
+        help_text="The agent's personal lead link this lead came through, kept even if the lead is reassigned.",
+    )
+    link_platform = models.CharField(max_length=20, choices=PLATFORM_CHOICES, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -750,6 +766,33 @@ class Lead(models.Model):
 
     def commission_progress_color(self):
         return progress_bucket_color(self.commission_paid_pct())
+
+
+class LeadLink(models.Model):
+    """A team member's personal lead-form link (/go/<code>/), shared with their social media videos.
+    Every lead submitted through it is assigned to that member, so each video's leads are attributed."""
+    CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'  # no look-alikes (0/o, 1/l/i) for links read off a video
+
+    agent = models.OneToOneField('User', on_delete=models.CASCADE, related_name='lead_link')
+    code = models.SlugField(max_length=40, unique=True)
+    visits = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'{self.code} → {self.agent}'
+
+    @classmethod
+    def for_agent(cls, agent):
+        """The member's link, created on first request. Codes read like "bilal-k7m2": friendly, but not guessable."""
+        existing = cls.objects.filter(agent=agent).first()
+        if existing:
+            return existing
+        import secrets
+        base = slugify(agent.first_name)[:16] or 'pie'
+        while True:
+            code = f"{base}-{''.join(secrets.choice(cls.CODE_ALPHABET) for _ in range(4))}"
+            if not cls.objects.filter(code=code).exists():
+                return cls.objects.create(agent=agent, code=code)
 
 
 class LeadActivity(models.Model):
