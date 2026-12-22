@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Payment Receipt – {{ doc.title }}</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/static/website/images/favicon-32.png"><link rel="apple-touch-icon" href="/static/website/images/apple-touch-icon.png">
 <style>
   @page {
     size: A4 portrait;
@@ -62,6 +63,7 @@
     border-bottom: 3px solid #0f3460;
     margin-bottom: 6px;
   }
+  .brand-logo { height: 70px; width: auto; display: block; }
   .brand-name {
     font-size: 26pt;
     font-weight: 800;
@@ -248,8 +250,7 @@
   <!-- Header -->
   <div class="header">
     <div>
-      <div class="brand-name">PIE<span>.</span></div>
-      <div class="brand-tagline">Real Estate Solutions</div>
+      <img class="brand-logo" src="/static/website/images/pie-logo.svg" alt="PIE Real Estate &amp; Marketing">
     </div>
     <div class="receipt-label">
       <h2>Payment Receipt</h2>

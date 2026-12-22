@@ -1,6 +1,7 @@
 {% load static %}
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Pending Approval — PIE Real Estate</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/static/website/images/favicon-32.png"><link rel="apple-touch-icon" href="/static/website/images/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -8,7 +9,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
 .box{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:40px 34px;max-width:420px;width:100%;text-align:center}
-.logo{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;letter-spacing:5px;color:var(--gold);margin-bottom:22px}
+.logo{height:84px;width:auto;display:block;margin:0 auto 22px}
 .icon{width:56px;height:56px;border-radius:50%;background:#fef3c7;color:var(--orange);display:grid;place-items:center;margin:0 auto 18px}
 .icon.rejected{background:#fef2f2;color:var(--red)}
 h1{font-size:19px;font-weight:800;margin-bottom:10px}
@@ -18,7 +19,7 @@ p{font-size:13.5px;color:var(--ink-soft);line-height:1.7;margin-bottom:22px}
 </style>
 </head><body>
 <div class="box">
-  <div class="logo">PIE</div>
+  <img class="logo" src="/static/website/images/pie-logo.svg" alt="PIE Real Estate &amp; Marketing">
   {% if request.user.affiliate_status == 'rejected' %}
   <div class="icon rejected"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></div>
   <h1>Account Not Approved</h1>

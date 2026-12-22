@@ -116,6 +116,10 @@ VAPID_ADMIN_EMAIL = os.environ.get('VAPID_ADMIN_EMAIL', 'admin@pierealestate.com
 # ── Lead intake API ───────────────────────────────────────────────────────────
 # Required in the X-Api-Key header for POST /api/leads/create/. Set a real
 # secret via the LEAD_API_KEY environment variable before going to production.
+# Personal agent lead links (/go/<code>/, CRM "My Lead Link", the team "Lead Link" checkbox).
+# Switched off: set LEAD_LINKS_ENABLED=True in the environment to bring the feature back.
+LEAD_LINKS_ENABLED = os.environ.get('LEAD_LINKS_ENABLED', 'False') == 'True'
+
 LEAD_API_KEY = os.environ.get('LEAD_API_KEY', 'pie-lead-api-dev-key-8f2a1c-change-in-production')
 
 # ── WhatsApp (InstantConvo) ───────────────────────────────────────────────────

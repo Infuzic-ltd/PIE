@@ -1,6 +1,7 @@
 import re
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth import authenticate
 from django.db.models import Q
 from .models import (
@@ -182,6 +183,8 @@ class TeamMemberCreateForm(TeamPhoneMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         # Affiliates are onboarded only through the dedicated invite flow, never here.
         self.fields['role'].choices = [c for c in self.fields['role'].choices if c[0] != User.ROLE_AFFILIATE]
+        if not settings.LEAD_LINKS_ENABLED:
+            del self.fields['can_use_lead_link']
 
     def save(self, commit=True):
         user = super().save(commit=False)
@@ -210,6 +213,8 @@ class TeamMemberUpdateForm(TeamPhoneMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['role'].choices = [c for c in self.fields['role'].choices if c[0] != User.ROLE_AFFILIATE]
+        if not settings.LEAD_LINKS_ENABLED:
+            del self.fields['can_use_lead_link']
 
     def save(self, commit=True):
         user = super().save(commit=False)

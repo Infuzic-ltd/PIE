@@ -2,8 +2,7 @@
 <style>
 .pie-sidebar{width:248px;flex:0 0 248px;background:linear-gradient(180deg,#0d1b3e,#0a1530);color:#cdd6e6;padding:20px 14px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:50;font-family:'Inter',system-ui,sans-serif}
 .pie-brand{text-align:center;padding:14px 0 18px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:14px}
-.pie-brand .pie-logo{font-family:'Playfair Display',serif;font-size:32px;font-weight:700;letter-spacing:6px;color:#c9a24b;line-height:1}
-.pie-brand .pie-sub{font-size:9px;letter-spacing:5px;color:#8b97b3;margin-top:6px;font-weight:600}
+.pie-brand .pie-logo{height:78px;width:auto;display:block;margin:0 auto}
 .pie-nav{display:flex;flex-direction:column;gap:2px;flex:1;overflow-y:auto}
 .pie-nav::-webkit-scrollbar{width:0}
 .pie-nav-item{position:relative}
@@ -36,8 +35,7 @@
 
 <aside class="pie-sidebar" id="sidebar">
   <div class="pie-brand">
-    <div class="pie-logo">PIE</div>
-    <div class="pie-sub">REAL ESTATE</div>
+    <img class="pie-logo" src="/static/website/images/pie-logo-light.svg" alt="PIE Real Estate &amp; Marketing">
   </div>
 
   <nav class="pie-nav">
@@ -85,7 +83,7 @@
       <div class="pie-subnav">
         <a href="{% url 'lead_list' %}" class="{% if url_name == 'lead_list' %}pie-active{% endif %}">All Leads</a>
         <a href="{% url 'lead_create' %}" class="{% if url_name == 'lead_create' %}pie-active{% endif %}">Add Lead</a>
-        {% if request.user.can_use_lead_link or request.user.is_crm_admin %}
+        {% if lead_links_enabled and request.user.can_use_lead_link or lead_links_enabled and request.user.is_crm_admin %}
         <a href="{% url 'my_lead_link' %}" class="{% if url_name == 'my_lead_link' %}pie-active{% endif %}">My Lead Link</a>
         {% endif %}
       </div>

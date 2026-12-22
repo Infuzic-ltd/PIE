@@ -1,3 +1,6 @@
+from django.conf import settings
+
+
 def notifications(request):
     if not request.user.is_authenticated:
         return {}
@@ -21,4 +24,5 @@ def notifications(request):
         'pending_submissions_count': PropertySubmission.objects.filter(status=PropertySubmission.STATUS_PENDING).count(),
         'pending_affiliates_count': pending_affiliates_count,
         'can_view_dashboard': request.user.has_crm_permission('dashboard'),
+        'lead_links_enabled': settings.LEAD_LINKS_ENABLED,
     }

@@ -9,7 +9,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.http import JsonResponse, HttpResponse, HttpResponseForbidden
+from django.http import JsonResponse, HttpResponse, HttpResponseForbidden, Http404
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.db import transaction
@@ -460,10 +460,16 @@ def _whatsapp_number(phone):
     return f'92{match.group(1)}' if match else ''
 
 
-def _lead_link_url(request, link, via=''):
-    url = request.build_absolute_uri(reverse('agent_lead_form', args=[link.code]))
+def _public_url(request, path):
+    """Absolute URL for links that leave the site (emails, shared links): https except on a local dev server."""
+    url = request.build_absolute_uri(path)
     if not request.get_host().startswith(('localhost', '127.0.0.1')):
         url = url.replace('http://', 'https://', 1)
+    return url
+
+
+def _lead_link_url(request, link, via=''):
+    url = _public_url(request, reverse('agent_lead_form', args=[link.code]))
     return f'{url}?via={via}' if via else url
 
 
@@ -474,6 +480,8 @@ def _lead_link_enabled(member):
 def agent_lead_form(request, code):
     """Public lead form behind a team member's personal link. Leads it creates are assigned to that member,
     so the leads each social media video brings in are attributed to the agent who posted it."""
+    if not settings.LEAD_LINKS_ENABLED:
+        return redirect('website_homepage')  # links already posted with videos still land somewhere useful
     link = get_object_or_404(LeadLink.objects.select_related('agent'), code=code)
     platforms = dict(Lead.PLATFORM_CHOICES)
     via = (request.POST.get('via') or request.GET.get('via') or '').lower()
@@ -586,6 +594,8 @@ def _submit_agent_lead(request, link, platform):
 def my_lead_link(request):
     """Where a team member generates their personal lead link and sees what it brings in.
     Admins also get a leaderboard of every member's link."""
+    if not settings.LEAD_LINKS_ENABLED:
+        raise Http404('Lead links are switched off.')
     allowed = request.user.can_use_lead_link
     if not allowed and not request.user.is_crm_admin:
         return render(request, 'accounts/403.html', status=403)
@@ -1489,6 +1499,7 @@ def property_submission_send_evaluation(request, pk):
         'evaluation_notes': submission.evaluation_notes,
         'reference_code': submission.reference_code(),
         'listing_url': request.build_absolute_uri(reverse('website_listing')),
+        'logo_url': _public_url(request, '/static/website/images/pie-logo-light.png'),
     })
 
     try:
@@ -1562,6 +1573,28 @@ def property_submission_convert(request, pk):
 
 
 # ── Web Push ──────────────────────────────────────────────────────────────────
+
+def web_manifest(request):
+    """Web app manifest that makes the CRM installable ("Install app" on the login page)."""
+    icons = '/static/website/images/'
+    return JsonResponse({
+        'id': '/crm/',
+        'name': 'PIE CRM — Real Estate & Marketing',
+        'short_name': 'PIE CRM',
+        'description': 'Leads, listings and deals for the PIE Real Estate team.',
+        'start_url': '/crm/',
+        'scope': '/crm/',
+        'display': 'standalone',
+        'orientation': 'any',
+        'background_color': '#0d1b3e',
+        'theme_color': '#0d1b3e',
+        'icons': [
+            {'src': f'{icons}pie-app-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
+            {'src': f'{icons}pie-app-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+            {'src': f'{icons}pie-app-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
+        ],
+    }, content_type='application/manifest+json')
+
 
 def service_worker(request):
     """Serve the service worker JS from a template so it can use Django variables."""

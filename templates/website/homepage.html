@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PIE Real Estate — Find Your Dream Property</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/static/website/images/favicon-32.png"><link rel="apple-touch-icon" href="/static/website/images/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -65,10 +66,7 @@
     padding:20px 40px; transition:.3s;
   }
   .nav.solid{ background:var(--white); box-shadow:0 2px 20px rgba(16,26,46,.08); padding:14px 40px; }
-  .logo{ font-family:'Poppins',sans-serif; }
-  .logo .pie{ font-size:26px; font-weight:800; color:var(--gold); letter-spacing:1px; }
-  .logo .sub{ display:block; font-size:9.5px; letter-spacing:3px; margin-top:-4px; color:var(--white); opacity:.85; }
-  .nav.solid .logo .sub{ color:var(--text-gray); opacity:1; }
+  .logo{ display:flex; align-items:center; } .logo img{ height:58px; width:auto; display:block; } .logo .logo-dark{ display:none; } .nav.solid .logo .logo-dark{ display:block; } .nav.solid .logo .logo-light{ display:none; } .footer-logo-img{ height:88px; width:auto; display:block; margin-bottom:16px; } @media (max-width:600px){ .logo img{ height:44px; } }
 
   .nav-links{ display:flex; gap:34px; }
   .nav-links a{
@@ -442,8 +440,6 @@
     display:grid; grid-template-columns:1.4fr 1fr 1fr 1fr 1.2fr; gap:40px; padding-bottom:40px;
     border-bottom:1px solid rgba(255,255,255,.08);
   }
-  .footer-logo .pie{ color:var(--gold); font-family:'Poppins',sans-serif; font-weight:800; font-size:22px; }
-  .footer-logo .sub{ font-size:9px; letter-spacing:2px; color:var(--white); opacity:.7; }
   .footer-grid p{ font-size:13px; line-height:1.7; margin-top:14px; max-width:230px; }
   footer h5{ color:var(--white); font-size:14.5px; margin-bottom:20px; }
   footer ul li{ margin-bottom:11px; font-size:13px; }
@@ -553,8 +549,7 @@
     transition:opacity .5s ease, visibility .5s ease;
   }
   #preloader.hide{ opacity:0; visibility:hidden; pointer-events:none; }
-  .preloader-logo{ font-family:'Poppins',sans-serif; font-size:34px; font-weight:800; color:var(--gold); letter-spacing:8px; }
-  .preloader-sub{ font-size:10.5px; letter-spacing:4px; color:rgba(255,255,255,.55); font-weight:600; margin-top:-14px; }
+  .preloader-logo{ height:120px; width:auto; display:block; }
   .preloader-bar{ width:180px; height:3px; border-radius:10px; background:rgba(255,255,255,.12); overflow:hidden; }
   .preloader-bar::after{
     content:""; display:block; width:40%; height:100%; border-radius:10px; background:var(--gold);
@@ -571,17 +566,13 @@
 
 <!-- ============ PRELOADER ============ -->
 <div id="preloader">
-  <div class="preloader-logo">PIE</div>
-  <div class="preloader-sub">REAL ESTATE</div>
+  <img class="preloader-logo" src="/static/website/images/pie-logo-light.svg" alt="PIE Real Estate &amp; Marketing">
   <div class="preloader-bar"></div>
 </div>
 
 <!-- ============ NAV ============ -->
 <nav class="nav" id="mainNav">
-  <div class="logo">
-    <span class="pie">PIE</span>
-    <span class="sub">REAL ESTATE</span>
-  </div>
+  <a href="/" class="logo" aria-label="PIE Real Estate &amp; Marketing home"><img class="logo-dark" src="/static/website/images/pie-logo.svg" alt="PIE Real Estate &amp; Marketing"><img class="logo-light" src="/static/website/images/pie-logo-light.svg" alt=""></a>
   <div class="nav-links">
     <a href="#home" class="active">Home</a>
     <a href="{% url 'website_properties' %}">Properties</a>
@@ -929,8 +920,7 @@
 <footer id="contact">
   <div class="footer-grid">
     <div class="footer-logo">
-      <span class="pie">PIE</span><br>
-      <span class="sub">REAL ESTATE</span>
+      <img class="footer-logo-img" src="/static/website/images/pie-logo-light.svg" alt="PIE Real Estate &amp; Marketing">
       <p>Your trusted partner for Naya Nazimabad real estate. Find, buy, sell, and invest with confidence.</p>
     </div>
     <div>

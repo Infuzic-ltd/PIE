@@ -7,7 +7,7 @@ from django.urls import resolve, Resolver404
 # the CRM is accidentally exposed to affiliates.
 
 AFFILIATE_PENDING_ALLOWED_URL_NAMES = {
-    'affiliate_pending', 'logout',
+    'affiliate_pending', 'logout', 'service_worker', 'web_manifest',
 }
 
 AFFILIATE_APPROVED_ALLOWED_URL_NAMES = {
@@ -17,7 +17,7 @@ AFFILIATE_APPROVED_ALLOWED_URL_NAMES = {
     'lead_add_note', 'lead_add_document', 'lead_share_properties',
     'lead_auto_follow_up', 'lead_schedule_visit',
     'notifications_list', 'notification_open', 'notifications_mark_all_read', 'notifications_feed',
-    'service_worker', 'push_subscribe', 'push_unsubscribe', 'push_test',
+    'service_worker', 'web_manifest', 'push_subscribe', 'push_unsubscribe', 'push_test',
 }
 
 

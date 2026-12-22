@@ -4,10 +4,12 @@ Uses fpdf2 with core fonts only (no bundled font files, nothing beyond pure Pyth
 this app deploys to Vercel's serverless Python runtime, where a system-library-dependent
 renderer like WeasyPrint isn't reliably available.
 """
+from django.conf import settings
 from django.utils import timezone
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
+LOGO_LIGHT = str(settings.BASE_DIR / 'static' / 'website' / 'images' / 'pie-logo-light.png')
 NAVY = (13, 27, 62)
 GOLD = (201, 162, 75)
 INK = (26, 35, 50)
@@ -60,14 +62,15 @@ class DashboardPDF(FPDF):
     def header(self):
         self.set_fill_color(*NAVY)
         self.rect(0, 0, self.w, 26, style='F')
-        self.set_xy(15, 7)
-        self.set_font('Helvetica', 'B', 18)
-        self.set_text_color(*GOLD)
-        self.cell(0, 8, 'PIE REAL ESTATE', new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-        self.set_x(15)
-        self.set_font('Helvetica', '', 10)
+        self.image(LOGO_LIGHT, x=12, y=3, h=20)
+        self.set_xy(48, 7.5)
+        self.set_font('Helvetica', 'B', 13)
         self.set_text_color(*WHITE)
-        subtitle = f'Executive Dashboard Report  |  {_safe(self.range_label)}'
+        self.cell(0, 6, 'Executive Dashboard Report', new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        self.set_x(48)
+        self.set_font('Helvetica', '', 9.5)
+        self.set_text_color(*GOLD)
+        subtitle = _safe(self.range_label)
         if self.agent_label:
             subtitle += f'  |  Agent: {_safe(self.agent_label)}'
         self.cell(0, 6, subtitle, new_x=XPos.LMARGIN, new_y=YPos.NEXT)

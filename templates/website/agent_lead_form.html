@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0b1428">
 {% if agent %}
 <title>Talk to {{ agent.first_name }} — PIE Real Estate</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/static/website/images/favicon-32.png"><link rel="apple-touch-icon" href="/static/website/images/apple-touch-icon.png">
 <meta property="og:title" content="{{ agent.get_full_name }} · PIE Real Estate">
 {% if agent.photo %}<meta property="og:image" content="{{ agent.photo }}">{% endif %}
 {% else %}
@@ -48,8 +49,7 @@ h1,h2{font-family:'Poppins',sans-serif;line-height:1.15;letter-spacing:-.4px}
 /* ---------- frame ---------- */
 .app{position:relative;z-index:1;min-height:100dvh;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px max(22px,env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;gap:12px;height:44px}
-.logo{font-family:'Poppins',sans-serif;font-weight:800;font-size:22px;color:var(--gold);letter-spacing:1px;line-height:1}
-.logo small{display:block;font-size:7.5px;letter-spacing:2.6px;color:var(--ink-faint);font-weight:600;margin-top:2px}
+.logo{height:46px;width:auto;display:block}
 .back{margin-left:auto;width:40px;height:40px;border-radius:12px;background:var(--glass);border:1px solid var(--line);display:grid;place-items:center;opacity:0;pointer-events:none;transition:.3s var(--ease)}
 .back.show{opacity:1;pointer-events:auto}
 .back svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2.2}
@@ -182,7 +182,7 @@ h1,h2{font-family:'Poppins',sans-serif;line-height:1.15;letter-spacing:-.4px}
 
 <main class="app">
   <header class="top">
-    <div class="logo">PIE<small>REAL ESTATE</small></div>
+    <img class="logo" src="/static/website/images/pie-logo-light.svg" alt="PIE Real Estate &amp; Marketing">
     <button class="back" id="back" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   </header>
   <div class="progress" id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="6"><i></i></div>

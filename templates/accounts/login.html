@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sign in — PIE Real Estate</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/static/website/images/favicon-32.png"><link rel="apple-touch-icon" href="/static/website/images/apple-touch-icon.png">
+<link rel="manifest" href="{% url 'web_manifest' %}">
+<meta name="theme-color" content="#0d1b3e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PIE CRM">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
@@ -24,8 +31,7 @@
   .brand-panel::before{content:"";position:absolute;width:480px;height:480px;border-radius:50%;background:radial-gradient(circle, rgba(59,130,246,.32), transparent 65%);top:-140px;right:-120px;filter:blur(8px);}
   .brand-panel::after{content:"";position:absolute;inset:0;opacity:.5;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(160deg,#000,transparent 75%);}
   .brand-panel > *{position:relative;z-index:1}
-  .bp-logo .logo{font-size:34px;font-weight:700;letter-spacing:7px;color:var(--gold);line-height:1}
-  .bp-logo .sub{font-size:9px;letter-spacing:6px;color:#8b97b3;margin-top:6px;font-weight:600}
+  .bp-logo .logo{height:92px;width:auto;display:block}
   .bp-mid{margin-top:auto;margin-bottom:auto;padding:40px 0}
   .bp-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:#9fb0d4;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);padding:7px 14px;border-radius:30px}
   .bp-eyebrow .pulse{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:pip 2s infinite}
@@ -46,8 +52,7 @@
   .form-panel{display:flex;align-items:center;justify-content:center;padding:40px 28px}
   .form-card{width:100%;max-width:412px}
   .fc-logo{display:none;text-align:center;margin-bottom:28px}
-  .fc-logo .logo{font-size:30px;font-weight:700;letter-spacing:6px;color:var(--gold)}
-  .fc-logo .sub{font-size:8px;letter-spacing:5px;color:var(--ink-faint);font-weight:600;margin-top:4px}
+  .fc-logo .logo{height:84px;width:auto;display:block;margin:0 auto}
   .fc-head h2{font-size:26px;font-weight:800}
   .fc-head p{font-size:14px;color:var(--ink-soft);margin-top:7px}
   form{margin-top:30px}
@@ -90,14 +95,31 @@
   @media (max-width:920px){.auth{grid-template-columns:1fr}.brand-panel{display:none}.fc-logo{display:block}.form-panel{padding:40px 22px;min-height:100vh}}
   @media (max-width:420px){.fc-head h2{font-size:23px}}
   *:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  /* Install app */
+  .install{display:flex;align-items:center;gap:14px;margin-top:26px;padding:14px 14px 14px 16px;border-radius:14px;background:linear-gradient(135deg,var(--navy),#1c3373);color:#fff;box-shadow:0 14px 30px -14px rgba(13,27,62,.7);animation:installIn .5s cubic-bezier(.22,1,.36,1)}
+  .install[hidden],.ios-sheet[hidden]{display:none}
+  @keyframes installIn{from{opacity:0;transform:translateY(10px)}}
+  .install img{width:44px;height:44px;border-radius:11px;flex:0 0 44px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+  .install-txt{flex:1;min-width:0}
+  .install-txt b{display:block;font-size:14px;font-weight:700}
+  .install-txt span{display:block;font-size:12px;color:#b9c4dc;margin-top:1px}
+  .install-btn{flex:0 0 auto;border:0;border-radius:10px;padding:10px 16px;background:#f89e0f;color:#1a1204;font:700 13.5px 'Inter',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:transform .15s}
+  .install-btn:hover{transform:translateY(-1px)}
+  .install-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2}
+  .ios-sheet{position:fixed;inset:0;z-index:100;background:rgba(8,16,36,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+  .ios-card{width:100%;max-width:420px;background:#fff;border-radius:18px;padding:22px 20px 18px;box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:installIn .35s cubic-bezier(.22,1,.36,1)}
+  .ios-card h3{font-size:17px;font-weight:800;margin-bottom:14px}
+  .ios-card ol{list-style:none;display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+  .ios-card li{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--ink)}
+  .ios-card .n{flex:0 0 26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:12.5px;font-weight:700;display:grid;place-items:center}
+  .ios-card svg{width:18px;height:18px;stroke:#2563eb;fill:none;stroke-width:2;vertical-align:-3px}
+  .ios-card button{width:100%;border:0;border-radius:12px;padding:12px;background:var(--bg);font:600 14px 'Inter',sans-serif;color:var(--ink);cursor:pointer}
 </style>
 </head>
 <body>
 <div class="auth">
   <section class="brand-panel">
-    <div class="bp-logo reveal">
-      <div class="logo serif">PIE</div>
-      <div class="sub">REAL ESTATE</div>
+    <div class="bp-logo reveal"><img class="logo" src="/static/website/images/pie-logo-light.svg" alt="PIE Real Estate &amp; Marketing">
     </div>
     <div class="bp-mid">
       <span class="bp-eyebrow reveal" style="--d:.05s"><span class="pulse"></span> Lead-to-close CRM</span>
@@ -127,9 +149,7 @@
 
   <section class="form-panel">
     <div class="form-card">
-      <div class="fc-logo reveal">
-        <div class="logo serif">PIE</div>
-        <div class="sub">REAL ESTATE</div>
+      <div class="fc-logo reveal"><img class="logo" src="/static/website/images/pie-logo.svg" alt="PIE Real Estate &amp; Marketing">
       </div>
       <div class="fc-head reveal" style="--d:.05s">
         <h2>Welcome back</h2>
@@ -182,11 +202,51 @@
 
         <p class="foot reveal" style="--d:.32s">New to PIE? <a href="{% url 'signup' %}">Create an account</a></p>
       </form>
+
+      <div class="install" id="installBox" hidden>
+        <img src="/static/website/images/pie-app-192.png" alt="">
+        <div class="install-txt"><b>Get the PIE CRM app</b><span>Opens full screen from your home screen or desktop.</span></div>
+        <button type="button" class="install-btn" id="installBtn"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Install</button>
+      </div>
     </div>
   </section>
 </div>
 
+<div class="ios-sheet" id="iosSheet" hidden role="dialog" aria-modal="true" aria-labelledby="iosTitle">
+  <div class="ios-card">
+    <h3 id="iosTitle">Install PIE CRM on your iPhone</h3>
+    <ol>
+      <li><span class="n">1</span><span>Open this page in <b>Safari</b> and tap <b>Share</b> <svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></svg></span></li>
+      <li><span class="n">2</span><span>Scroll down and tap <b>Add to Home Screen</b></span></li>
+      <li><span class="n">3</span><span>Tap <b>Add</b>. PIE CRM appears on your home screen.</span></li>
+    </ol>
+    <button type="button" id="iosClose">Got it</button>
+  </div>
+</div>
+
 <script>
+  (function () {
+    var box = document.getElementById('installBox'), btn = document.getElementById('installBtn');
+    var sheet = document.getElementById('iosSheet'), deferred = null;
+    var installed = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/crm/sw.js', {scope: '/crm/'}).catch(function () {});
+    if (installed) return;
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; box.hidden = false; });
+    window.addEventListener('appinstalled', function () { box.hidden = true; deferred = null; });
+    if (isIOS) box.hidden = false;  // iOS has no install prompt: show the Add to Home Screen steps instead
+    btn.addEventListener('click', function () {
+      if (deferred) {
+        deferred.prompt();
+        deferred.userChoice.then(function (choice) { if (choice.outcome === 'accepted') box.hidden = true; deferred = null; });
+      } else if (isIOS) {
+        sheet.hidden = false;
+      }
+    });
+    document.getElementById('iosClose').addEventListener('click', function () { sheet.hidden = true; });
+    sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.hidden = true; });
+  })();
+
   document.querySelectorAll('.toggle-pw').forEach(btn => {
     btn.addEventListener('click', () => {
       const input = document.getElementById(btn.dataset.target);

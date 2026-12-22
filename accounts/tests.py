@@ -502,6 +502,7 @@ class FeedbackRequestWhatsAppTests(TestCase):
         self.assertFalse(WhatsAppMessage.objects.filter(template_name='customer_feeback').exists())
 
 
+@override_settings(LEAD_LINKS_ENABLED=True)
 class LeadLinkTests(TestCase):
     def setUp(self):
         from .models import Block
@@ -590,6 +591,7 @@ class LeadLinkTests(TestCase):
         self.assertContains(page, 'Sana Malik')
 
 
+@override_settings(LEAD_LINKS_ENABLED=True)
 class LeadLinkPermissionTests(TestCase):
     def setUp(self):
         from .models import LeadLink
@@ -644,3 +646,72 @@ class LeadLinkPermissionTests(TestCase):
         lead = self.link.leads.get()
         self.assertEqual(lead.assigned_to, self.other)
         self.assertIn('no longer has lead links enabled', lead.activities.first().description)
+
+
+class LeadLinksSwitchedOffTests(TestCase):
+    """The feature is off unless LEAD_LINKS_ENABLED is set: no menu entry, no checkbox, no pages."""
+    def setUp(self):
+        from .models import LeadLink
+        self.admin = User.objects.create_user(username='ad', email='ad@x.pk', password='x', role=User.ROLE_ADMIN)
+        self.agent = User.objects.create_user(username='a', email='a@x.pk', password='x', role=User.ROLE_AGENT)
+        self.link = LeadLink.for_agent(self.agent)
+
+    def test_everything_is_hidden_and_closed(self):
+        self.client.force_login(self.admin)
+        self.assertNotContains(self.client.get('/crm/leads/'), 'My Lead Link')
+        self.assertNotContains(self.client.get('/crm/team/add/'), 'can_use_lead_link')
+        self.assertEqual(self.client.get('/crm/leads/my-link/').status_code, 404)
+        self.assertEqual(self.client.post('/crm/leads/my-link/').status_code, 404)
+        r = self.client.get(f'/go/{self.link.code}/')
+        self.assertRedirects(r, '/', fetch_redirect_response=False)
+        self.client.post(f'/go/{self.link.code}/', {'full_name': 'Sana', 'phone': '03331234567'})
+        self.assertFalse(self.link.leads.exists())
+
+    def test_saving_a_member_keeps_their_lead_link_setting(self):
+        self.agent.can_use_lead_link = False
+        self.agent.save()
+        self.client.force_login(self.admin)
+        data = {'first_name': 'A', 'last_name': 'B', 'email': 'a@x.pk', 'phone': '', 'role': 'agent',
+                'assigned_role': '', 'is_active': 'True', 'badge': '', 'can_receive_leads': 'true'}
+        self.client.post(f'/crm/team/{self.agent.pk}/edit/', data)
+        self.agent.refresh_from_db()
+        self.assertFalse(self.agent.can_use_lead_link)
+
+
+class BrandingTests(TestCase):
+    def test_logo_and_favicon_on_public_and_crm_pages(self):
+        admin = User.objects.create_user(username='ad', email='ad@x.pk', password='x', role=User.ROLE_ADMIN)
+        for url in ('/', '/about/', '/properties/', '/contact/', '/crm/login/'):
+            page = self.client.get(url).content.decode()
+            self.assertIn('/static/website/images/pie-logo', page, url)
+            self.assertIn('favicon-32.png', page, url)
+            self.assertNotIn('<span class="pie">PIE</span>', page, url)
+        self.client.force_login(admin)
+        self.assertContains(self.client.get('/crm/leads/'), 'pie-logo-light.svg')
+
+    def test_logo_files_exist(self):
+        from django.conf import settings
+        for name in ('pie-logo.svg', 'pie-logo-light.svg', 'pie-logo.png', 'pie-logo-light.png', 'favicon-32.png', 'apple-touch-icon.png'):
+            self.assertTrue((settings.BASE_DIR / 'static' / 'website' / 'images' / name).exists(), name)
+
+
+class InstallAppTests(TestCase):
+    def test_manifest_and_login_install_card(self):
+        r = self.client.get('/crm/manifest.webmanifest')
+        self.assertEqual(r['Content-Type'], 'application/manifest+json')
+        m = r.json()
+        self.assertEqual((m['start_url'], m['scope'], m['display']), ('/crm/', '/crm/', 'standalone'))
+        self.assertIn('maskable', [i['purpose'] for i in m['icons']])
+        page = self.client.get('/crm/login/')
+        self.assertContains(page, 'rel="manifest" href="/crm/manifest.webmanifest"')
+        self.assertContains(page, 'id="installBtn"')
+        sw = self.client.get('/crm/sw.js').content.decode()
+        self.assertIn("addEventListener('fetch'", sw)
+        self.assertIn('pie-app-192.png', sw)
+
+    def test_pending_affiliate_can_still_load_manifest(self):
+        aff = User.objects.create_user(username='f', email='f@x.pk', password='x', role=User.ROLE_AFFILIATE,
+                                       affiliate_status=User.AFFILIATE_STATUS_PENDING)
+        self.client.force_login(aff)
+        self.assertEqual(self.client.get('/crm/manifest.webmanifest').status_code, 200)
+        self.assertEqual(self.client.get('/crm/sw.js').status_code, 200)
